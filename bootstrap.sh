@@ -3,17 +3,71 @@ set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# >>> APT_PACKAGES >>>
+APT_PACKAGES=(
+  "bat"
+  "bc"
+  "btop"
+  "build-essential"
+  "clang"
+  "clang-format"
+  "cloc"
+  "cmake"
+  "curl"
+  "fd-find"
+  "fzf"
+  "gdb"
+  "gh"
+  "git"
+  "htop"
+  "jq"
+  "just"
+  "lazygit"
+  "lsof"
+  "ninja-build"
+  "openjdk-17-jdk-headless"
+  "p7zip-full"
+  "pkg-config"
+  "postgresql-client"
+  "pv"
+  "python3"
+  "python3-dev"
+  "python3-pip"
+  "python3-venv"
+  "ripgrep"
+  "shellcheck"
+  "strace"
+  "tmux"
+  "tree"
+  "unzip"
+  "vim"
+  "wget"
+  "yazi"
+  "yq"
+  "zip"
+  "zoxide"
+  "zsh"
+  "zsh-autosuggestions"
+  "zsh-syntax-highlighting"
+)
+# <<< APT_PACKAGES <<<
+
+# >>> NPM_PACKAGES >>>
+NPM_PACKAGES=(
+  "@openai/codex"
+)
+# <<< NPM_PACKAGES <<<
+
+# >>> ZSH_PLUGINS >>>
+ZSH_PLUGINS=(
+  "fzf-tab|https://github.com/Aloxaf/fzf-tab"
+  "zsh-completions|https://github.com/zsh-users/zsh-completions"
+  "zsh-history-substring-search|https://github.com/zsh-users/zsh-history-substring-search"
+)
+# <<< ZSH_PLUGINS <<<
+
 echo "==> 1. 安装 APT 核心 CLI 与通用开发工具"
-sudo apt update && sudo apt install -y \
-  build-essential clang clang-format cmake ninja-build pkg-config gdb strace \
-  openjdk-17-jdk-headless \
-  python3 python3-pip python3-venv python3-dev \
-  postgresql-client \
-  git gh curl wget vim tmux \
-  zsh zsh-autosuggestions zsh-syntax-highlighting \
-  fzf zoxide yazi lazygit ripgrep bat fd-find \
-  jq yq just tree btop htop shellcheck cloc \
-  bc lsof pv zip unzip p7zip-full
+sudo apt update && sudo apt install -y "${APT_PACKAGES[@]}"
 
 # Ubuntu 下 fd 命令名是 fdfind，补一个 fd 软链接到 ~/.local/bin
 mkdir -p ~/.local/bin
@@ -24,7 +78,7 @@ if ! command -v starship >/dev/null 2>&1; then
   curl -sS https://starship.rs/install.sh | sh -s -- -y
 fi
 
-echo "==> 3. 安装 pyenv & nvm (Node 22 + codex)"
+echo "==> 3. 安装 pyenv & nvm (Node 22 + npm 全局工具)"
 if [ ! -d "$HOME/.pyenv" ]; then
   curl -fsSL https://pyenv.run | bash
 fi
@@ -34,19 +88,23 @@ if [ ! -d "$HOME/.nvm" ]; then
 fi
 export NVM_DIR="$HOME/.nvm"
 if [ -s "$NVM_DIR/nvm.sh" ]; then
-  set +u 
+  set +u
   # shellcheck disable=SC1091
   source "$NVM_DIR/nvm.sh"
   nvm install 22
-  command -v codex >/dev/null 2>&1 || npm install -g @openai/codex
+  for pkg in "${NPM_PACKAGES[@]}"; do
+    npm list -g --depth=0 "$pkg" >/dev/null 2>&1 || npm install -g "$pkg"
+  done
   set -u
 fi
 
 echo "==> 4. 拉取 Zsh 插件"
 mkdir -p ~/.zsh
-[ ! -d ~/.zsh/zsh-completions ] && git clone https://github.com/zsh-users/zsh-completions ~/.zsh/zsh-completions
-[ ! -d ~/.zsh/zsh-history-substring-search ] && git clone https://github.com/zsh-users/zsh-history-substring-search ~/.zsh/zsh-history-substring-search
-[ ! -d ~/.zsh/fzf-tab ] && git clone https://github.com/Aloxaf/fzf-tab ~/.zsh/fzf-tab
+for entry in "${ZSH_PLUGINS[@]}"; do
+  name="${entry%%|*}"
+  url="${entry#*|}"
+  [ ! -d "$HOME/.zsh/$name" ] && git clone "$url" "$HOME/.zsh/$name"
+done
 
 echo "==> 5. 建立配置文件软链接"
 mkdir -p ~/.config
