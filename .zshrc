@@ -102,3 +102,103 @@ _local_zsh_config="${XDG_CONFIG_HOME:-$HOME/.config}/zsh/local.zsh"
 [[ -r "$_local_zsh_config" ]] && source "$_local_zsh_config"
 unset _local_zsh_config
 # <<< dotfiles: machine-local zsh config <<<
+
+# >>> dotfiles: automatic proxy detection >>>
+# Auto-detect local proxy. Default port: 7890.
+# Supports native Linux and WSL2 NAT / mirrored networking.
+
+_dotfiles_proxy_port="${DOTFILES_PROXY_PORT:-7890}"
+
+typeset -a _dotfiles_proxy_candidates
+_dotfiles_proxy_candidates=()
+
+if [[ -n "${DOTFILES_PROXY_HOST:-}" ]]; then
+    _dotfiles_proxy_candidates+=("$DOTFILES_PROXY_HOST")
+fi
+
+_dotfiles_proxy_candidates+=(127.0.0.1)
+
+if [[ -n "${WSL_DISTRO_NAME:-}" || \
+      "$(uname -r 2>/dev/null)" == *[Mm]icrosoft* ]]; then
+
+    _dotfiles_wsl_gateway="$(
+        ip -4 route show default 2>/dev/null |
+        awk 'NR == 1 {print $3}'
+    )"
+
+    _dotfiles_wsl_dns="$(
+        awk '$1 == "nameserver" && $2 ~ /^[0-9.]+$/ {
+            print $2
+            exit
+        }' /etc/resolv.conf 2>/dev/null
+    )"
+
+    [[ -n "$_dotfiles_wsl_gateway" ]] && \
+        _dotfiles_proxy_candidates+=("$_dotfiles_wsl_gateway")
+
+    [[ -n "$_dotfiles_wsl_dns" ]] && \
+        _dotfiles_proxy_candidates+=("$_dotfiles_wsl_dns")
+fi
+
+# Clear only a proxy previously configured by this mechanism.
+if [[ "${DOTFILES_AUTO_PROXY:-0}" == "1" ]]; then
+    unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
+fi
+
+unset DOTFILES_AUTO_PROXY
+_dotfiles_proxy_host=""
+
+for _dotfiles_candidate in "${_dotfiles_proxy_candidates[@]}"; do
+    if command -v timeout >/dev/null 2>&1 && \
+       timeout 0.3 bash -c \
+       ': > "/dev/tcp/$1/$2"' _ \
+       "$_dotfiles_candidate" "$_dotfiles_proxy_port" \
+       >/dev/null 2>&1; then
+
+        _dotfiles_proxy_host="$_dotfiles_candidate"
+        break
+    fi
+done
+
+if [[ -n "$_dotfiles_proxy_host" ]]; then
+    export http_proxy="http://${_dotfiles_proxy_host}:${_dotfiles_proxy_port}"
+    export https_proxy="$http_proxy"
+
+    export HTTP_PROXY="$http_proxy"
+    export HTTPS_PROXY="$https_proxy"
+
+    export no_proxy="${no_proxy:-localhost,127.0.0.1,::1}"
+    export NO_PROXY="${NO_PROXY:-$no_proxy}"
+
+    export DOTFILES_AUTO_PROXY=1
+fi
+
+unset _dotfiles_proxy_port
+unset _dotfiles_proxy_host
+unset _dotfiles_proxy_candidates
+unset _dotfiles_candidate
+unset _dotfiles_wsl_gateway
+unset _dotfiles_wsl_dns
+
+# <<< dotfiles: automatic proxy detection <<<
+
+# 跨平台复制：支持 `copy 文件名` 或 `命令 | copy`
+copy() {
+    local clip_cmd
+    if [[ -n "$WAYLAND_DISPLAY" ]] && command -v wl-copy >/dev/null 2>&1; then
+        clip_cmd=(wl-copy)
+    elif command -v clip.exe >/dev/null 2>&1; then
+        clip_cmd=(clip.exe)
+    elif command -v xclip >/dev/null 2>&1; then
+        clip_cmd=(xclip -selection clipboard)
+    else
+        echo "未找到可用的剪贴板工具 (wl-copy / clip.exe / xclip)" >&2
+        return 1
+    fi
+
+    if [[ -t 0 && -n "$1" ]]; then
+        "${clip_cmd[@]}" < "$1"
+    else
+        "${clip_cmd[@]}"
+    fi
+}

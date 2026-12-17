@@ -1,6 +1,93 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# >>> dotfiles: automatic proxy detection >>>
+# Detect proxy before installing packages or downloading tools.
+
+_dotfiles_find_proxy_host() {
+    local port="${DOTFILES_PROXY_PORT:-7890}"
+    local candidate gateway dns
+    local -a candidates=()
+
+    if [[ -n "${DOTFILES_PROXY_HOST:-}" ]]; then
+        candidates+=("$DOTFILES_PROXY_HOST")
+    fi
+
+    candidates+=("127.0.0.1")
+
+    if [[ -n "${WSL_DISTRO_NAME:-}" || \
+          "$(uname -r 2>/dev/null)" == *[Mm]icrosoft* ]]; then
+
+        gateway="$(
+            ip -4 route show default 2>/dev/null |
+            awk 'NR == 1 {print $3}' || true
+        )"
+
+        dns="$(
+            awk '$1 == "nameserver" && $2 ~ /^[0-9.]+$/ {
+                print $2
+                exit
+            }' /etc/resolv.conf 2>/dev/null || true
+        )"
+
+        if [[ -n "$gateway" ]]; then
+            candidates+=("$gateway")
+        fi
+
+        if [[ -n "$dns" && "$dns" != "$gateway" ]]; then
+            candidates+=("$dns")
+        fi
+    fi
+
+    for candidate in "${candidates[@]}"; do
+        if command -v timeout >/dev/null 2>&1 && \
+           timeout 0.3 bash -c \
+           ': > "/dev/tcp/$1/$2"' _ \
+           "$candidate" "$port" >/dev/null 2>&1; then
+
+            printf '%s' "$candidate"
+            return 0
+        fi
+    done
+
+    return 1
+}
+
+_dotfiles_proxy_port="${DOTFILES_PROXY_PORT:-7890}"
+
+if _dotfiles_proxy_host="$(_dotfiles_find_proxy_host)"; then
+
+    export http_proxy="http://${_dotfiles_proxy_host}:${_dotfiles_proxy_port}"
+    export https_proxy="$http_proxy"
+
+    export HTTP_PROXY="$http_proxy"
+    export HTTPS_PROXY="$https_proxy"
+
+    export no_proxy="${no_proxy:-localhost,127.0.0.1,::1}"
+    export NO_PROXY="${NO_PROXY:-$no_proxy}"
+
+    export DOTFILES_AUTO_PROXY=1
+
+    echo "==> Proxy detected: $http_proxy"
+
+else
+
+    if [[ "${DOTFILES_AUTO_PROXY:-0}" == "1" ]]; then
+        unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
+    fi
+
+    unset DOTFILES_AUTO_PROXY
+
+    echo "==> No local proxy detected. Keeping existing network settings."
+fi
+
+unset _dotfiles_proxy_host
+unset _dotfiles_proxy_port
+unset -f _dotfiles_find_proxy_host
+
+# <<< dotfiles: automatic proxy detection <<<
+
+
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # >>> APT_PACKAGES >>>

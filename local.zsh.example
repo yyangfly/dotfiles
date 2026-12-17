@@ -18,3 +18,9 @@
 
 # V3S toolchain
 # export PATH="$HOME/v3s/.local/toolchains/bin:$PATH"
+
+# Proxy is automatically detected by .zshrc and bootstrap.sh.
+# Default proxy port: 7890.
+# Optional overrides:
+# export DOTFILES_PROXY_PORT=7890
+# export DOTFILES_PROXY_HOST=192.168.1.100
