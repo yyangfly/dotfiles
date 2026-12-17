@@ -213,7 +213,8 @@ echo "==> 5. 建立配置文件软链接"
 mkdir -p ~/.config
 for pair in \
   ".zshrc:$HOME/.zshrc" \
-  "starship.toml:$HOME/.config/starship.toml"
+  "starship.toml:$HOME/.config/starship.toml" \
+  ".vimrc:$HOME/.vimrc"
 do
   src="$DOTFILES_DIR/${pair%%:*}"
   dst="${pair#*:}"
