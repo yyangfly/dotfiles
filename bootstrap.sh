@@ -78,6 +78,22 @@ if ! command -v starship >/dev/null 2>&1; then
   curl -sS https://starship.rs/install.sh | sh -s -- -y
 fi
 
+# >>> dotfiles: pyenv build dependencies >>>
+if command -v apt-get >/dev/null 2>&1; then
+  if [ "$(id -u)" -eq 0 ]; then
+    apt-get install -y --no-install-recommends \
+      build-essential curl git libssl-dev zlib1g-dev libbz2-dev \
+      libreadline-dev libsqlite3-dev wget llvm libncursesw5-dev \
+      xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev
+  else
+    sudo apt-get install -y --no-install-recommends \
+      build-essential curl git libssl-dev zlib1g-dev libbz2-dev \
+      libreadline-dev libsqlite3-dev wget llvm libncursesw5-dev \
+      xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev
+  fi
+fi
+# <<< dotfiles: pyenv build dependencies <<<
+
 echo "==> 3. 安装 pyenv & nvm (Node 22 + npm 全局工具)"
 if [ ! -d "$HOME/.pyenv" ]; then
   curl -fsSL https://pyenv.run | bash

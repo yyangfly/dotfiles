@@ -1,0 +1,20 @@
+# Copy to ~/.config/zsh/local.zsh
+# Keep machine-specific settings here.
+
+# Optional proxy
+# Uncomment only when a local proxy is available.
+
+# export http_proxy="http://127.0.0.1:7890"
+# export https_proxy="$http_proxy"
+# export all_proxy="socks5h://127.0.0.1:7890"
+# export no_proxy="localhost,127.0.0.1,::1"
+
+# Android SDK
+# export ANDROID_HOME="$HOME/Android/Sdk"
+# export PATH="$ANDROID_HOME/platform-tools:$PATH"
+
+# Flutter
+# export PATH="$HOME/development/flutter/bin:$PATH"
+
+# V3S toolchain
+# export PATH="$HOME/v3s/.local/toolchains/bin:$PATH"

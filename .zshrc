@@ -25,8 +25,6 @@ export PATH="$HOME/.npm-global/bin:$PATH"
 export PATH="$HOME/.opencode/bin:$PATH"
 
 # --- 开发工具与嵌入式环境 ---
-export PATH="$HOME/v3s/.local/toolchains/gcc-linaro-6.3.1-2017.05-x86_64_arm-linux-gnueabihf/bin:$PATH"
-export PATH="$HOME/Projects/v3s/v3s_2_4inch_center_control/output/v3sfw-shortcuts-delivery-20261106-elaue2v0/scripts:$PATH"
 alias awtk-designer='cd /usr/share/AWStudio/AWTK/Designer && ./awtk_designer'
 
 # pyenv
@@ -35,17 +33,12 @@ export PYENV_ROOT="$HOME/.pyenv"
 eval "$(pyenv init - zsh)"
 
 # Android SDK & Flutter
-export ANDROID_HOME="$HOME/Android/Sdk"
-export PATH="$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin"
-export PATH="$HOME/development/flutter/bin:$PATH"
 
 # nvm
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
 # --- 代理与常用工具 ---
-export http_proxy=http://127.0.0.1:7890
-export https_proxy=http://127.0.0.1:7890
 
 alias bat='batcat --paging=never --style=plain'
 export BAT_THEME="OneHalfLight"
@@ -104,3 +97,8 @@ bindkey '^[OA' history-substring-search-up
 bindkey '^[OB' history-substring-search-down
 [[ -n "${terminfo[kcuu1]}" ]] && bindkey "${terminfo[kcuu1]}" history-substring-search-up
 [[ -n "${terminfo[kcud1]}" ]] && bindkey "${terminfo[kcud1]}" history-substring-search-down
+# >>> dotfiles: machine-local zsh config >>>
+_local_zsh_config="${XDG_CONFIG_HOME:-$HOME/.config}/zsh/local.zsh"
+[[ -r "$_local_zsh_config" ]] && source "$_local_zsh_config"
+unset _local_zsh_config
+# <<< dotfiles: machine-local zsh config <<<
