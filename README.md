@@ -51,6 +51,7 @@ cd ~/dotfiles
 | File | Description |
 |---|---|
 | `.zshrc` | Zsh 主配置 |
+| `.vimrc` | Vim 主配置 |
 | `starship.toml` | Starship 提示符配置 |
 | `bootstrap.sh` | 一键环境安装脚本 |
 | `sync.sh` | 软件清单增量同步脚本 |
